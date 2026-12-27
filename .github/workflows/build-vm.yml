@@ -1,0 +1,52 @@
+name: Build OSIRIS VM disk
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build-vm:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Create the test user config
+        env:
+          VM_PASSWORD: ${{ secrets.VM_PASSWORD }}
+        run: |
+          test -n "$VM_PASSWORD" || { echo "Add a repository secret named VM_PASSWORD"; exit 1; }
+          cat > config.toml <<EOF
+          [[customizations.user]]
+          name = "osiris"
+          password = "$VM_PASSWORD"
+          groups = ["wheel"]
+
+          [[customizations.filesystem]]
+          mountpoint = "/"
+          minsize = "40 GiB"
+          EOF
+
+      - name: Build disk image
+        run: |
+          mkdir -p output
+          sudo podman pull ghcr.io/blitz-512/osiris-linux:latest
+          sudo podman run --rm --privileged \
+            --security-opt label=type:unconfined_t \
+            -v "$PWD/config.toml:/config.toml:ro" \
+            -v "$PWD/output:/output" \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type vmdk \
+            --rootfs ext4 \
+            ghcr.io/blitz-512/osiris-linux:latest
+
+      - name: Upload disk image
+        uses: actions/upload-artifact@v4
+        with:
+          name: osiris-linux-vm
+          path: output/**/*.vmdk
+          if-no-files-found: error

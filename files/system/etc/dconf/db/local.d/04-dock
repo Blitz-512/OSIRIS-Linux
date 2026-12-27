@@ -1,0 +1,11 @@
+[org/gnome/shell/extensions/dash-to-dock]
+transparency-mode='FIXED'
+background-opacity=0.6
+dash-max-icon-size=48
+custom-theme-shrink=true
+running-indicator-style='DOTS'
+click-action='minimize'
+show-apps-at-top=true
+show-mounts=false
+show-trash=true
+disable-overview-on-startup=true
