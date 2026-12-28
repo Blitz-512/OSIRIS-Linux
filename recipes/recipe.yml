@@ -38,6 +38,7 @@ modules:
     scripts:
       - branding.sh
       - kora.sh
+      - cursors.sh
       - dconf-update.sh
 
   - type: initramfs
