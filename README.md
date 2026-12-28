@@ -1,6 +1,6 @@
 # OSIRIS Linux
 
-**Open Source, Immutable, Resilient, Integrated System**
+**The Open Source, Immutable, Resilient & Integrated System you can count on.**
 
 ![OSIRIS logo](files/system/usr/share/pixmaps/osiris-logo.png)
 
