@@ -1,2 +1,8 @@
 [org/gnome/login-screen]
 logo='/usr/share/pixmaps/osiris-gdm.png'
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+icon-theme='kora'
+cursor-theme='OSIRIS-Cursors'
+font-name='Plus Jakarta Sans 11'

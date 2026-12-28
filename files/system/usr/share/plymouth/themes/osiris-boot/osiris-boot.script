@@ -1,9 +1,9 @@
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
 
-# Sizes follow the screen: the logo is about a tenth of its height
-size = Math.Int(Window.GetHeight() / 10);
-bar_width = Math.Int(size * 1.8);
+# Sizes follow the screen: the logo is about a fourteenth of its height
+size = Math.Int(Window.GetHeight() / 14);
+bar_width = Math.Int(size * 2.4);
 bar_height = 5;
 logo_image = Image("logo.png").Scale(size, size);
 track_image = Image("progress-track.png").Scale(bar_width, bar_height);
