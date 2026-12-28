@@ -28,7 +28,7 @@ export default class OsirisExtension extends Extension {
         add('About This Computer', 'computer-symbolic',
             () => Util.spawn(['gnome-control-center', 'system', 'about']));
         line();
-        add('Settings', 'emblem-system-symbolic', () => Util.spawn(['gnome-control-center']));
+        add('Configurator', 'emblem-system-symbolic', () => Util.spawn(['gnome-control-center']));
         add('Software', 'system-software-install-symbolic', () => Util.spawn(['gnome-software']));
         line();
         add('Sleep', 'weather-clear-night-symbolic', () => actions.activateSuspend());
@@ -57,19 +57,29 @@ export default class OsirisExtension extends Extension {
         const button = actor._showAppsIcon;
         if (button?.icon && !this._hooks.has(button.toggleButton)) {
             const gicon = Gio.icon_new_for_string(`${this.path}/deck.png`);
-            button.icon.createIcon = size => new St.Icon({gicon, icon_size: size});
+            // Two stacked copies: the bright one fades in on hover
+            let bright = null;
+            button.icon.createIcon = size => {
+                const box = new St.Widget({layout_manager: new Clutter.BinLayout()});
+                box.add_child(new St.Icon({gicon, icon_size: size}));
+                bright = new St.Icon({gicon, icon_size: size, opacity: 0});
+                const effect = new Clutter.BrightnessContrastEffect();
+                effect.set_brightness(0.25);
+                bright.add_effect(effect);
+                box.add_child(bright);
+                return box;
+            };
             button.icon.update();
             button.setLabelText('Deck');
 
             // No hover tile: brighten only the four squares
             button.icon.style = 'background-color: transparent; box-shadow: none;';
             button.toggleButton.style = 'background-color: transparent; box-shadow: none;';
-            const glow = new Clutter.BrightnessContrastEffect();
-            glow.set_brightness(0.25);
-            glow.enabled = false;
-            button.icon.add_effect(glow);
-            const id = button.toggleButton.connect('notify::hover',
-                b => (glow.enabled = b.hover));
+            const id = button.toggleButton.connect('notify::hover', b => bright?.ease({
+                opacity: b.hover ? 255 : 0,
+                duration: 200,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            }));
             this._hooks.set(button.toggleButton, id);
             button.toggleButton.connect('destroy', b => this._hooks?.delete(b));
         }

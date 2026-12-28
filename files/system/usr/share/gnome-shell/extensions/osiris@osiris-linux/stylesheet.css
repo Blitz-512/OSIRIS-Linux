@@ -1,0 +1,8 @@
+/* Dock sits on the screen edge instead of floating above it */
+#dashtodockContainer.bottom #dash,
+#dashtodockContainer.bottom #dash .dash-background {
+    margin-bottom: 0;
+}
+#dashtodockContainer.bottom #dash .dash-background {
+    border-radius: 16px 16px 0 0;
+}

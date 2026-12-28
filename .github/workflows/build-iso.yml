@@ -20,11 +20,25 @@ jobs:
       - name: Build OSIRIS ISO
         run: |
           mkdir -p output
+          # Installer asks where to install; users and time zone are set on first boot
+          cat > config.toml <<'EOF'
+          [customizations.installer.kickstart]
+          contents = "graphical"
+
+          [customizations.installer.modules]
+          disable = [
+            "org.fedoraproject.Anaconda.Modules.Users",
+            "org.fedoraproject.Anaconda.Modules.Timezone",
+            "org.fedoraproject.Anaconda.Modules.Services",
+            "org.fedoraproject.Anaconda.Modules.Security",
+          ]
+          EOF
           sudo podman pull ghcr.io/blitz-512/osiris-linux:latest
           sudo podman run --rm --privileged \
             --pull=newer \
             --security-opt label=type:unconfined_t \
             --security-opt apparmor=unconfined \
+            -v "${{ github.workspace }}/config.toml:/config.toml:ro" \
             -v "${{ github.workspace }}/output:/output:Z" \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             quay.io/centos-bootc/bootc-image-builder:latest \
