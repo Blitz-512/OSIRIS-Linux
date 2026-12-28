@@ -45,7 +45,7 @@ jobs:
             ghcr.io/blitz-512/osiris-linux:latest
 
       - name: Upload disk image
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: osiris-linux-vm
           path: output/**/*.vmdk
