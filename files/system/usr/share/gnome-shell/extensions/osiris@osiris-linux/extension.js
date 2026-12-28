@@ -9,7 +9,8 @@ export default class OsirisExtension extends Extension {
         // Top bar: swap the workspace dots for the OSIRIS mark
         this._button = Main.panel.statusArea.activities;
         this._original = this._button.get_first_child();
-        this._original?.hide();
+        if (this._original)
+            this._button.remove_child(this._original);
         this._logo = new St.Icon({
             gicon: Gio.icon_new_for_string(`${this.path}/osiris-symbolic.svg`),
             style_class: 'system-status-icon',
@@ -43,7 +44,8 @@ export default class OsirisExtension extends Extension {
             GLib.source_remove(this._timer);
         this._timer = 0;
         this._logo?.destroy();
-        this._original?.show();
+        if (this._original)
+            this._button.add_child(this._original);
         this._logo = this._original = this._button = null;
     }
 }
