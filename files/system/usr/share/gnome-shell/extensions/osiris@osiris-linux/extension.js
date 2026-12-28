@@ -1,23 +1,48 @@
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
+import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 export default class OsirisExtension extends Extension {
     enable() {
-        // Top bar: swap the workspace dots for the OSIRIS mark
-        this._button = Main.panel.statusArea.activities;
-        this._original = this._button.get_first_child();
-        if (this._original)
-            this._button.remove_child(this._original);
-        this._logo = new St.Icon({
+        // OSIRIS menu at the left of the top bar (the Super key still opens the overview)
+        this._menu = new PanelMenu.Button(0.0, 'OSIRIS');
+        this._menu.add_child(new St.Icon({
             gicon: Gio.icon_new_for_string(`${this.path}/osiris-symbolic.svg`),
             style_class: 'system-status-icon',
-        });
-        this._button.add_child(this._logo);
+        }));
+        const actions = SystemActions.getDefault();
+        const add = (text, icon, run) => {
+            const item = new PopupMenu.PopupImageMenuItem(text, icon);
+            item.connect('activate', run);
+            this._menu.menu.addMenuItem(item);
+        };
+        const line = () => this._menu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
+        add('About This Computer', 'computer-symbolic',
+            () => Util.spawn(['gnome-control-center', 'system', 'about']));
+        line();
+        add('Settings', 'emblem-system-symbolic', () => Util.spawn(['gnome-control-center']));
+        add('Software', 'system-software-install-symbolic', () => Util.spawn(['gnome-software']));
+        line();
+        add('Sleep', 'weather-clear-night-symbolic', () => actions.activateSuspend());
+        add('Restart…', 'system-reboot-symbolic', () => actions.activateRestart());
+        add('Shut Down…', 'system-shutdown-symbolic', () => actions.activatePowerOff());
+        line();
+        add('Lock Screen', 'system-lock-screen-symbolic', () => actions.activateLockScreen());
+        add('Log Out…', 'system-log-out-symbolic', () => actions.activateLogout());
+
+        Main.panel.addToStatusArea('osiris-menu', this._menu, 0, 'left');
+        Main.panel.statusArea.activities.container.hide();
 
         // The dock may load after us, so keep trying for a few seconds
+        this._hooks = new Map();
         let tries = 0;
         this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             this._brandDeck(global.stage);
@@ -30,11 +55,23 @@ export default class OsirisExtension extends Extension {
 
     _brandDeck(actor) {
         const button = actor._showAppsIcon;
-        if (button?.icon) {
+        if (button?.icon && !this._hooks.has(button.toggleButton)) {
             const gicon = Gio.icon_new_for_string(`${this.path}/deck.png`);
             button.icon.createIcon = size => new St.Icon({gicon, icon_size: size});
             button.icon.update();
             button.setLabelText('Deck');
+
+            // No hover tile: brighten only the four squares
+            button.icon.style = 'background-color: transparent; box-shadow: none;';
+            button.toggleButton.style = 'background-color: transparent; box-shadow: none;';
+            const glow = new Clutter.BrightnessContrastEffect();
+            glow.set_brightness(0.25);
+            glow.enabled = false;
+            button.icon.add_effect(glow);
+            const id = button.toggleButton.connect('notify::hover',
+                b => (glow.enabled = b.hover));
+            this._hooks.set(button.toggleButton, id);
+            button.toggleButton.connect('destroy', b => this._hooks?.delete(b));
         }
         actor.get_children().forEach(child => this._brandDeck(child));
     }
@@ -43,9 +80,10 @@ export default class OsirisExtension extends Extension {
         if (this._timer)
             GLib.source_remove(this._timer);
         this._timer = 0;
-        this._logo?.destroy();
-        if (this._original)
-            this._button.add_child(this._original);
-        this._logo = this._original = this._button = null;
+        this._hooks?.forEach((id, b) => b.disconnect(id));
+        this._hooks = null;
+        this._menu?.destroy();
+        this._menu = null;
+        Main.panel.statusArea.activities.container.show();
     }
 }

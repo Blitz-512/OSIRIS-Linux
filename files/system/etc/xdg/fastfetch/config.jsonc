@@ -1,0 +1,9 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/osiris/logo.txt",
+    "color": { "1": "white" }
+  },
+  "modules": ["title", "separator", "os", "host", "kernel", "uptime", "packages", "shell",
+              "de", "terminal", "cpu", "gpu", "memory", "disk", "break", "colors"]
+}
