@@ -26,7 +26,7 @@ modules:
         - micro
         - fastfetch
         - firefox
-        - mission-center
+        - gnome-system-monitor
         - loupe
         - papers
         - snapshot
