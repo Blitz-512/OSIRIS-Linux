@@ -38,6 +38,7 @@ modules:
   - type: script
     scripts:
       - branding.sh
+      - apps.sh
       - privacy.sh
       - icons.sh
       - cursors.sh
@@ -53,6 +54,17 @@ modules:
         install: # system flatpaks we want all users to have and not remove
           - org.mozilla.firefox
           - org.gnome.Loupe
+          - io.missioncenter.MissionCenter
+          - org.gnome.Papers
+          - org.gnome.Snapshot
+          - org.gnome.SoundRecorder
+          - org.gnome.Showtime
+          - org.gnome.Decibels
+          - org.gnome.TextEditor
+          - org.gnome.Calculator
+          - org.gnome.Calendar
+          - org.gnome.clocks
+          - org.libreoffice.LibreOffice
       - scope: user # Also add Flathub user repo, but no user packages
 
   - type: signing # this sets up the proper policy & signing files for signed images to work fully
