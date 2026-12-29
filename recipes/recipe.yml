@@ -47,6 +47,7 @@ modules:
   - type: script
     scripts:
       - branding.sh
+      - nodonate.sh
       - apps.sh
       - privacy.sh
       - icons.sh

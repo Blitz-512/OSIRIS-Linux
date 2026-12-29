@@ -7,7 +7,7 @@ color-scheme='prefer-dark'
 gtk-theme='Adwaita-dark'
 
 [org/gnome/desktop/wm/preferences]
-button-layout='close,minimize,maximize:'
+button-layout=':minimize,maximize,close'
 
 # OSIRIS launcher/App drawer asset: /usr/share/pixmaps/Deck.png
 # Top bar assets: /usr/share/pixmaps/topbar-darkmode.png and

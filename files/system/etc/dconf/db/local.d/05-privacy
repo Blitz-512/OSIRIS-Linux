@@ -6,3 +6,6 @@ old-files-age=uint32 7
 
 [org/gnome/system/location]
 enabled=false
+
+[org/gnome/settings-daemon/plugins/housekeeping]
+donation-reminder-enabled=false

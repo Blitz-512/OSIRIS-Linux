@@ -17,6 +17,9 @@ export default class OsirisExtension extends Extension {
             gicon: Gio.icon_new_for_string(`${this.path}/osiris-symbolic.svg`),
             style_class: 'system-status-icon',
         }));
+        // Sit close to the left edge, and the menu with it
+        this._menu.style = '-natural-hpadding: 6px; -minimum-hpadding: 4px;';
+        this._menu.menu.actor.add_style_class_name('osiris-menu');
         const actions = SystemActions.getDefault();
         const add = (text, icon, run) => {
             const item = new PopupMenu.PopupImageMenuItem(text, icon);
@@ -70,7 +73,10 @@ export default class OsirisExtension extends Extension {
                 return box;
             };
             button.icon.update();
-            button.setLabelText('Deck');
+            // The dock resets its tooltip now and then, so pin the name
+            const setLabel = Object.getPrototypeOf(button).setLabelText;
+            button.setLabelText = () => setLabel.call(button, 'Deck');
+            button.setLabelText();
 
             // No hover tile: brighten only the four squares
             button.icon.style = 'background-color: transparent; box-shadow: none;';
