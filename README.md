@@ -13,7 +13,7 @@ OSIRIS is a desktop Linux distribution built on Fedora Atomic (Silverblue) with 
 - GNOME in dark mode, with window buttons on the left
 - A bottom dock, with **Deck** as the app drawer
 - OSIRIS logo, wallpaper, top bar mark and boot screen
-- Plus Jakarta Sans font, MoreWaita icons and OSIRIS cursors
+- Plus Jakarta Sans font, Fluent icons and OSIRIS cursors
 - Firefox and Loupe as Flatpaks, installed after first boot (needs internet)
 
 ## >> Install
