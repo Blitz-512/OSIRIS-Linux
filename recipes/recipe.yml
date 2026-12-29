@@ -25,6 +25,7 @@ modules:
       packages:
         - micro
         - fastfetch
+        - glib2-devel # provides gresource, used by nodonate.sh
         - firefox
         - gnome-system-monitor
         - loupe
