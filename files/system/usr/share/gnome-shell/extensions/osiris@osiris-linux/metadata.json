@@ -2,5 +2,5 @@
   "uuid": "osiris@osiris-linux",
   "name": "OSIRIS Branding",
   "description": "OSIRIS top bar logo and Deck button",
-  "shell-version": ["49", "50"]
+  "shell-version": ["50", "51"]
 }
