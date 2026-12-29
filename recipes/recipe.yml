@@ -38,6 +38,7 @@ modules:
   - type: script
     scripts:
       - branding.sh
+      - privacy.sh
       - icons.sh
       - cursors.sh
       - dconf-update.sh

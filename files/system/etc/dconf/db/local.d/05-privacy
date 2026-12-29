@@ -1,0 +1,8 @@
+[org/gnome/desktop/privacy]
+report-technical-problems=false
+send-software-usage-stats=false
+remove-old-temp-files=true
+old-files-age=uint32 7
+
+[org/gnome/system/location]
+enabled=false
