@@ -10,3 +10,10 @@
 .osiris-menu .popup-menu-content {
     margin-left: 2px;
 }
+
+/* Hide the dock's own divider; the only one sits after Terminal */
+#dashtodockContainer .dash-separator {
+    width: 0;
+    margin: 0;
+    background-color: transparent;
+}

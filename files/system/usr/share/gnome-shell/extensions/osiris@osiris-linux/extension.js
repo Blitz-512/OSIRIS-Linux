@@ -9,6 +9,8 @@ import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.j
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+const TERMINAL = 'org.gnome.Ptyxis.desktop';
+
 export default class OsirisExtension extends Extension {
     enable() {
         // OSIRIS menu at the left of the top bar (the Super key still opens the overview)
@@ -44,8 +46,25 @@ export default class OsirisExtension extends Extension {
         Main.panel.addToStatusArea('osiris-menu', this._menu, 0, 'left');
         Main.panel.statusArea.activities.container.hide();
 
-        // The dock may load after us, so keep trying for a few seconds
+        // Terminal always stays pinned, first after the Deck
+        this._shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
+        const pin = () => {
+            const apps = this._shell.get_strv('favorite-apps');
+            if (apps[0] !== TERMINAL)
+                this._shell.set_strv('favorite-apps', [TERMINAL, ...apps.filter(a => a !== TERMINAL)]);
+        };
+        this._pinId = this._shell.connect('changed::favorite-apps', pin);
+        pin();
+
         this._hooks = new Map();
+        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._brandDock());
+        this._brandDock();
+    }
+
+    // The dock may load after us, so keep trying for a few seconds
+    _brandDock() {
+        if (this._timer)
+            GLib.source_remove(this._timer);
         let tries = 0;
         this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             this._brandDeck(global.stage);
@@ -57,6 +76,10 @@ export default class OsirisExtension extends Extension {
     }
 
     _brandDeck(actor) {
+        // Divider on the right of Terminal
+        if (actor.child?.app?.get_id() === TERMINAL)
+            actor.style = 'border-right: 1px solid rgba(255,255,255,0.25); padding-right: 6px; margin-right: 6px;';
+
         const button = actor._showAppsIcon;
         if (button?.icon && !this._hooks.has(button.toggleButton)) {
             const gicon = Gio.icon_new_for_string(`${this.path}/deck.png`);
@@ -96,6 +119,9 @@ export default class OsirisExtension extends Extension {
         if (this._timer)
             GLib.source_remove(this._timer);
         this._timer = 0;
+        this._shell.disconnect(this._pinId);
+        this._shell = null;
+        Main.layoutManager.disconnect(this._monitorsId);
         this._hooks?.forEach((id, b) => b.disconnect(id));
         this._hooks = null;
         this._menu?.destroy();
