@@ -41,7 +41,7 @@ jobs:
             -v "${{ github.workspace }}/config.toml:/config.toml:ro" \
             -v "${{ github.workspace }}/output:/output:Z" \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
-            quay.io/centos-bootc/bootc-image-builder:latest \
+            quay.io/centos-bootc/bootc-image-builder@sha256:a829b782ecee4764edcac472d5672a76f20002143618fcfbd17dc1cc7319e642 \
             --type iso \
             --rootfs ext4 \
             ghcr.io/blitz-512/osiris-linux:latest

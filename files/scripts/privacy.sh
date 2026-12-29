@@ -19,3 +19,6 @@ X
 for r in /usr/lib/fedora-release /etc/system-release /etc/redhat-release; do
     [ -f "$r" ] && echo "OSIRIS release $VERSION_ID" > "$r"
 done
+
+# Fedora 45 moved its repo files; the ISO builder still looks in /etc/yum.repos.d
+cp -n /usr/share/dnf5/repos.d/fedora*.repo /etc/yum.repos.d/ 2>/dev/null || true
