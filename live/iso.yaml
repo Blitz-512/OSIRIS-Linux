@@ -1,0 +1,10 @@
+label: "OSIRIS-Live"
+grub2:
+  timeout: 10
+  entries:
+    - name: "Try or install OSIRIS"
+      linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=OSIRIS-Live enforcing=0 rd.live.image"
+      initrd: "/images/pxeboot/initrd.img"
+    - name: "OSIRIS (safe graphics)"
+      linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=OSIRIS-Live enforcing=0 rd.live.image nomodeset"
+      initrd: "/images/pxeboot/initrd.img"

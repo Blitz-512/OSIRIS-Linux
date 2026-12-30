@@ -1,0 +1,38 @@
+name: Build OSIRIS Live ISO
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build-live-iso:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+          df -h /
+
+      - name: Build the live layer
+        run: |
+          sudo podman build --cap-add sys_admin --security-opt label=disable --squash \
+            -t localhost/osiris-live:latest live
+
+      - name: Make the ISO
+        id: iso
+        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
+        with:
+          image-ref: localhost/osiris-live:latest
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: osiris-live-iso
+          path: ${{ steps.iso.outputs.iso-dest }}
+          compression-level: 0
+          if-no-files-found: error

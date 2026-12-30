@@ -48,6 +48,7 @@ modules:
   - type: script
     scripts:
       - branding.sh
+      - autoupdate.sh
       - wallpapers.sh
       - blacklogin.sh
       - animations.sh

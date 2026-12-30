@@ -1,0 +1,5 @@
+# Live USB layer. Only used to make the ISO; installed systems never get this.
+FROM ghcr.io/blitz-512/osiris-linux:latest
+COPY . /src
+RUN bash /src/build.sh
+RUN rm -rf /src
