@@ -48,6 +48,9 @@ modules:
   - type: script
     scripts:
       - branding.sh
+      - wallpapers.sh
+      - blacklogin.sh
+      - animations.sh
       - nodonate.sh
       - apps.sh
       - privacy.sh

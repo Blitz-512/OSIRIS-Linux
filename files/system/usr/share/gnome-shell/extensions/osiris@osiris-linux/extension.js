@@ -20,7 +20,10 @@ export default class OsirisExtension extends Extension {
             style_class: 'system-status-icon osiris-logo',
         }));
         // No side padding, so the highlight is as wide as it is tall
-        this._menu.style = '-natural-hpadding: 0px; -minimum-hpadding: 0px;';
+        this._menu.style = '-natural-hpadding: 0px; -minimum-hpadding: 0px; border-width: 0; border-radius: 99px;';
+        this._menu.set_size(28, 28);
+        this._menu.y_expand = false;
+        this._menu.y_align = Clutter.ActorAlign.CENTER;
         this._menu.menu.actor.add_style_class_name('osiris-menu');
         const actions = SystemActions.getDefault();
         const add = (text, icon, run) => {
@@ -44,10 +47,12 @@ export default class OsirisExtension extends Extension {
         add('Log Out…', 'system-log-out-symbolic', () => actions.activateLogout());
 
         Main.panel.addToStatusArea('osiris-menu', this._menu, 0, 'left');
+        this._menu.container.style = 'padding-left: 8px;';
         this._menu.menu.connect('open-state-changed', (menu, open) => {
+            if (!open)
+                return;
             menu.actor.translation_x = 0;
-            if (open)
-                this._later('_alignId', () => {
+            this._later('_alignId', () => {
                     const [buttonX] = this._menu.get_transformed_position();
                     const border = this._menu.get_theme_node().get_border_width(St.Side.LEFT);
                     const [menuX] = menu.box.get_transformed_position();
@@ -55,6 +60,20 @@ export default class OsirisExtension extends Extension {
                 });
         });
         Main.panel.statusArea.activities.container.hide();
+
+        // The desktop pops in after logging in
+        if (Main.layoutManager._startingUp) {
+            this._startupId = Main.layoutManager.connect('startup-complete', () => {
+                const ui = Main.layoutManager.uiGroup;
+                ui.set_pivot_point(0.5, 0.5);
+                ui.set({scale_x: 1.06, scale_y: 1.06, opacity: 0});
+                ui.ease({
+                    scale_x: 1, scale_y: 1, opacity: 255,
+                    duration: 450,
+                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+                });
+            });
+        }
 
         // Terminal always stays pinned, first after the Deck
         this._shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
@@ -151,6 +170,7 @@ export default class OsirisExtension extends Extension {
             const setLabel = Object.getPrototypeOf(button).setLabelText;
             button.setLabelText = () => setLabel.call(button, 'Deck');
             button.setLabelText();
+            button.style = 'padding-left: 4px;';
 
             // No hover tile: brighten only the four squares
             button.icon.style = 'background-color: transparent; box-shadow: none;';
@@ -177,6 +197,9 @@ export default class OsirisExtension extends Extension {
         }
         this._dash?._box?.disconnectObject(this);
         this._dash = null;
+        if (this._startupId)
+            Main.layoutManager.disconnect(this._startupId);
+        this._startupId = 0;
         this._shell.disconnect(this._pinId);
         this._shell = null;
         Main.layoutManager.disconnect(this._monitorsId);

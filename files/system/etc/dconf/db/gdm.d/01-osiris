@@ -1,5 +1,5 @@
 [org/gnome/login-screen]
-logo='/usr/share/pixmaps/osiris-gdm.png'
+logo=''
 
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
