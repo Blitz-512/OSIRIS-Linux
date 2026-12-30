@@ -87,21 +87,17 @@ export default class OsirisExtension extends Extension {
 
         this._hooks = new Map();
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._brandDock());
+        // And again whenever a new dock is created
+        this._dockId = Main.layoutManager.uiGroup.connect('child-added', (_group, child) => {
+            this._brandDeck(child);
+            this._later('_brandId', () => this._brandDock());
+        });
         this._brandDock();
     }
 
-    // The dock may load after us, so keep trying for a few seconds
+    // Brand the dock straight away, so the default icon never gets drawn
     _brandDock() {
-        if (this._timer)
-            GLib.source_remove(this._timer);
-        let tries = 0;
-        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-            this._brandDeck(global.stage);
-            if (++tries < 10)
-                return GLib.SOURCE_CONTINUE;
-            this._timer = 0;
-            return GLib.SOURCE_REMOVE;
-        });
+        this._brandDeck(global.stage);
     }
 
     // Run once, after the current layout pass
@@ -187,10 +183,8 @@ export default class OsirisExtension extends Extension {
     }
 
     disable() {
-        if (this._timer)
-            GLib.source_remove(this._timer);
-        this._timer = 0;
-        for (const key of ['_alignId', '_dividerId']) {
+        Main.layoutManager.uiGroup.disconnect(this._dockId);
+        for (const key of ['_alignId', '_dividerId', '_brandId']) {
             if (this[key])
                 GLib.source_remove(this[key]);
             this[key] = 0;
