@@ -17,10 +17,10 @@ export default class OsirisExtension extends Extension {
         this._menu = new PanelMenu.Button(0.0, 'OSIRIS');
         this._menu.add_child(new St.Icon({
             gicon: Gio.icon_new_for_string(`${this.path}/osiris-symbolic.svg`),
-            style_class: 'system-status-icon',
+            style_class: 'system-status-icon osiris-logo',
         }));
-        // Sit close to the left edge, and the menu with it
-        this._menu.style = '-natural-hpadding: 6px; -minimum-hpadding: 4px;';
+        // No side padding, so the highlight is as wide as it is tall
+        this._menu.style = '-natural-hpadding: 0px; -minimum-hpadding: 0px;';
         this._menu.menu.actor.add_style_class_name('osiris-menu');
         const actions = SystemActions.getDefault();
         const add = (text, icon, run) => {
@@ -44,6 +44,16 @@ export default class OsirisExtension extends Extension {
         add('Log Out…', 'system-log-out-symbolic', () => actions.activateLogout());
 
         Main.panel.addToStatusArea('osiris-menu', this._menu, 0, 'left');
+        this._menu.menu.connect('open-state-changed', (menu, open) => {
+            menu.actor.translation_x = 0;
+            if (open)
+                this._later('_alignId', () => {
+                    const [buttonX] = this._menu.get_transformed_position();
+                    const border = this._menu.get_theme_node().get_border_width(St.Side.LEFT);
+                    const [menuX] = menu.box.get_transformed_position();
+                    menu.actor.translation_x = buttonX + border - menuX;
+                });
+        });
         Main.panel.statusArea.activities.container.hide();
 
         // Terminal always stays pinned, first after the Deck
@@ -75,10 +85,51 @@ export default class OsirisExtension extends Extension {
         });
     }
 
+    // Run once, after the current layout pass
+    _later(key, run) {
+        if (this[key])
+            GLib.source_remove(this[key]);
+        this[key] = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this[key] = 0;
+            run();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _placeDivider() {
+        const dash = this._dash;
+        if (!dash)
+            return;
+        const box = dash._box;
+        const isTerminal = c => c.child?.app?.get_id() === TERMINAL;
+        let items = box.get_children().filter(c => c !== dash._separator);
+        const at = items.findIndex(isTerminal);
+        if (at < 0 || at === items.length - 1)
+            return;
+        // The dock only draws a divider when unpinned apps are open, so make
+        // one if needed. Storing it on the dock lets the dock manage it.
+        if (!dash._separator) {
+            dash._separator = new St.Widget({
+                style_class: 'dash-separator',
+                y_align: Clutter.ActorAlign.CENTER,
+                height: dash.iconSize,
+            });
+            box.insert_child_at_index(dash._separator, at + 1);
+        } else if (box.get_children().indexOf(dash._separator) !== at + 1) {
+            box.set_child_at_index(dash._separator, at + 1);
+        }
+    }
+
     _brandDeck(actor) {
-        // Divider on the right of Terminal
-        if (actor.child?.app?.get_id() === TERMINAL)
-            actor.style = 'border-right: 1px solid rgba(255,255,255,0.25); padding-right: 6px; margin-right: 6px;';
+        // The dock object: keep its divider right after Terminal
+        if (actor._showAppsIcon && actor._box && actor !== this._dash) {
+            this._dash?._box?.disconnectObject(this);
+            this._dash = actor;
+            const move = () => this._later('_dividerId', () => this._placeDivider());
+            actor._box.connectObject('child-added', move, 'child-removed', move, this);
+            actor.connect('destroy', () => (this._dash = null));
+            move();
+        }
 
         const button = actor._showAppsIcon;
         if (button?.icon && !this._hooks.has(button.toggleButton)) {
@@ -119,6 +170,13 @@ export default class OsirisExtension extends Extension {
         if (this._timer)
             GLib.source_remove(this._timer);
         this._timer = 0;
+        for (const key of ['_alignId', '_dividerId']) {
+            if (this[key])
+                GLib.source_remove(this[key]);
+            this[key] = 0;
+        }
+        this._dash?._box?.disconnectObject(this);
+        this._dash = null;
         this._shell.disconnect(this._pinId);
         this._shell = null;
         Main.layoutManager.disconnect(this._monitorsId);

@@ -11,9 +11,9 @@
     margin-left: 2px;
 }
 
-/* Hide the dock's own divider; the only one sits after Terminal */
-#dashtodockContainer .dash-separator {
-    width: 0;
+/* 16px icon + 5px padding = a square button, so the highlight is a circle */
+.osiris-logo.system-status-icon {
+    icon-size: 16px;
+    padding: 5px;
     margin: 0;
-    background-color: transparent;
 }
