@@ -6,9 +6,10 @@ systemctl mask rpm-ostree-countme.timer abrtd.service abrt-journal-core.service 
 # Replace the Fedora name. ID stays "fedora" because update and build tools need it
 f=/usr/lib/os-release
 . "$f"
-sed -i -e '/^\(NAME\|PRETTY_NAME\|VERSION\|VERSION_CODENAME\|VARIANT\|DEFAULT_HOSTNAME\)=/d' \
+sed -i -e '/^\(NAME\|PRETTY_NAME\|VERSION\|VERSION_CODENAME\|VARIANT\|DEFAULT_HOSTNAME\|ID\)=/d' \
        -e '/_URL=/d' -e '/^REDHAT_/d' "$f"
 cat >> "$f" <<X
+ID=fedora
 NAME="OSIRIS"
 PRETTY_NAME="OSIRIS"
 VERSION="$VERSION_ID"
