@@ -21,6 +21,7 @@ export default class OsirisExtension extends Extension {
         }));
         // No side padding, so the highlight is as wide as it is tall
         this._menu.style = '-natural-hpadding: 0px; -minimum-hpadding: 0px; border-width: 0; border-radius: 99px;';
+        this._menu.add_style_class_name('osiris-button');
         this._menu.set_size(28, 28);
         this._menu.y_expand = false;
         this._menu.y_align = Clutter.ActorAlign.CENTER;
@@ -51,13 +52,12 @@ export default class OsirisExtension extends Extension {
         this._menu.menu.connect('open-state-changed', (menu, open) => {
             if (!open)
                 return;
-            menu.actor.translation_x = 0;
             this._later('_alignId', () => {
-                    const [buttonX] = this._menu.get_transformed_position();
-                    const border = this._menu.get_theme_node().get_border_width(St.Side.LEFT);
-                    const [menuX] = menu.box.get_transformed_position();
-                    menu.actor.translation_x = buttonX + border - menuX;
-                });
+                const [buttonX] = this._menu.get_transformed_position();
+                const [menuX] = menu.box.get_transformed_position();
+                const restingX = menuX - menu.box.translation_x;
+                menu.box.translation_x = Math.round(buttonX - restingX);
+            });
         });
         Main.panel.statusArea.activities.container.hide();
 
@@ -133,6 +133,8 @@ export default class OsirisExtension extends Extension {
         } else if (box.get_children().indexOf(dash._separator) !== at + 1) {
             box.set_child_at_index(dash._separator, at + 1);
         }
+        // Same space on both sides, so the line sits midway
+        dash._separator.style = 'width: 1px; margin-left: 10px; margin-right: 10px;';
     }
 
     _brandDeck(actor) {
@@ -167,6 +169,7 @@ export default class OsirisExtension extends Extension {
             button.setLabelText = () => setLabel.call(button, 'Deck');
             button.setLabelText();
             button.style = 'padding-left: 4px;';
+            button.translation_x = 4; // a little closer to Terminal
 
             // No hover tile: brighten only the four squares
             button.icon.style = 'background-color: transparent; box-shadow: none;';
