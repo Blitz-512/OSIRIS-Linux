@@ -9,3 +9,13 @@ mkdir -p "$dest"
 cp -a "$src"/{extension.js,prefs.js,settings_data.js,metadata.json,schemas,assets,LICENSE} "$dest"/
 glib-compile-schemas "$dest"/schemas
 rm -rf "$tmp"
+
+# Jelly (wobbly) windows, installed but switched off
+tmp=$(mktemp -d)
+curl -fsSL --retry 3 https://github.com/hermes83/compiz-windows-effect/archive/891f3721a9f8935e6f8b2b01948e0394af2dce48.tar.gz | tar -xz -C "$tmp"
+src=$(echo "$tmp"/compiz-windows-effect-*)
+dest=/usr/share/gnome-shell/extensions/compiz-windows-effect@hermes83.github.com
+mkdir -p "$dest"
+cp -a "$src"/{extension.js,prefs.js,settings_data.js,metadata.json,schemas,assets,src,LICENSE} "$dest"/
+glib-compile-schemas "$dest"/schemas
+rm -rf "$tmp"

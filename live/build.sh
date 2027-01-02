@@ -30,7 +30,7 @@ for f in /usr/share/applications/liveinst.desktop /usr/share/applications/org.fe
 done
 cat > /etc/dconf/db/local.d/99-live <<X
 [org/gnome/shell]
-favorite-apps=['org.gnome.Ptyxis.desktop','${launcher:?installer launcher not found}','org.gnome.Nautilus.desktop','org.mozilla.firefox.desktop']
+favorite-apps=['org.gnome.Ptyxis.desktop','org.gnome.Nautilus.desktop','org.mozilla.firefox.desktop','org.gnome.Settings.desktop','${launcher:?installer launcher not found}']
 X
 dconf update
 
@@ -40,9 +40,37 @@ cat >> /usr/share/anaconda/interactive-defaults.ks <<X
 ostreecontainer --url=$image:$tag --transport=containers-storage --no-signature-verification
 
 %post --erroronfail
+# (kept in the same %post)
 sed -i 's|container-image-reference=.*|container-image-reference=ostree-image-signed:docker://$image:$tag|' /ostree/deploy/default/deploy/*.origin
 %end
+
+# Keep the Wi-Fi networks joined in the live session
+%post --nochroot
+mkdir -p /mnt/sysroot/etc/NetworkManager/system-connections
+cp -a /etc/NetworkManager/system-connections/. /mnt/sysroot/etc/NetworkManager/system-connections/
+%end
 X
+
+# Ask for everything during setup: language, Wi-Fi, time zone, disk and user
+cat > /etc/anaconda/conf.d/99-osiris.conf <<'X'
+[User Interface]
+hidden_webui_pages =
+hidden_spokes =
+X
+
+# OSIRIS logo and colour in the installer
+for d in /usr/share/cockpit/branding/fedora /usr/share/cockpit/branding/fedora-silverblue; do
+    mkdir -p "$d"
+    cp /usr/share/pixmaps/osiris-logo.png "$d/osiris-logo.png"
+    cat >> "$d/branding.css" <<'X'
+
+.logo { background-image: url("osiris-logo.png") !important; background-size: contain; }
+:root {
+    --pf-t--global--color--brand--default: #3900f4;
+    --pf-t--global--color--brand--hover: #5a2bff;
+}
+X
+done
 
 # Boot files that the ISO builder expects
 mkdir -p /boot/efi

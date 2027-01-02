@@ -10,6 +10,7 @@ import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const TERMINAL = 'org.gnome.Ptyxis.desktop';
+const JELLY = 'compiz-windows-effect@hermes83.github.com';
 
 export default class OsirisExtension extends Extension {
     enable() {
@@ -34,11 +35,21 @@ export default class OsirisExtension extends Extension {
         };
         const line = () => this._menu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
+        // Wobbly "jelly" windows, off unless switched on here
+        const shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
+        const jelly = new PopupMenu.PopupSwitchMenuItem('Jelly Windows',
+            shell.get_strv('enabled-extensions').includes(JELLY));
+        jelly.connect('toggled', (_item, on) => {
+            const others = shell.get_strv('enabled-extensions').filter(id => id !== JELLY);
+            shell.set_strv('enabled-extensions', on ? [...others, JELLY] : others);
+        });
+
         add('About This Computer', 'computer-symbolic',
             () => Util.spawn(['gnome-control-center', 'system', 'about']));
         line();
         add('Configurator', 'emblem-system-symbolic', () => Util.spawn(['gnome-control-center']));
         add('Software', 'system-software-install-symbolic', () => Util.spawn(['gnome-software']));
+        this._menu.menu.addMenuItem(jelly);
         line();
         add('Sleep', 'weather-clear-night-symbolic', () => actions.activateSuspend());
         add('Restart…', 'system-reboot-symbolic', () => actions.activateRestart());
@@ -60,6 +71,10 @@ export default class OsirisExtension extends Extension {
             });
         });
         Main.panel.statusArea.activities.container.hide();
+
+        this._hidden = new Map();
+        this._tries = 0;
+        this._trimQuickSettings();
 
         // The desktop pops in after logging in
         if (Main.layoutManager._startingUp) {
@@ -93,6 +108,27 @@ export default class OsirisExtension extends Extension {
             this._later('_brandId', () => this._brandDock());
         });
         this._brandDock();
+    }
+
+    // Power, lock and settings already live in the OSIRIS menu
+    _trimQuickSettings() {
+        const row = Main.panel.statusArea.quickSettings?._system?._systemItem?.child;
+        if (!row) {
+            // Quick Settings can load just after us
+            if (++this._tries <= 10) {
+                this._retryId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+                    this._retryId = 0;
+                    this._trimQuickSettings();
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
+            return;
+        }
+        const unwanted = ['ShutdownItem', 'LockItem', 'SettingsItem'];
+        for (const item of row.get_children().filter(c => unwanted.includes(c.constructor.name))) {
+            item.hide();
+            this._hidden.set(item, item.connect('notify::visible', i => i.visible && i.hide()));
+        }
     }
 
     // Brand the dock straight away, so the default icon never gets drawn
@@ -168,8 +204,7 @@ export default class OsirisExtension extends Extension {
             const setLabel = Object.getPrototypeOf(button).setLabelText;
             button.setLabelText = () => setLabel.call(button, 'Deck');
             button.setLabelText();
-            button.style = 'padding-left: 4px;';
-            button.translation_x = 4; // a little closer to Terminal
+            button.translation_x = 2; // a little closer to Terminal
 
             // No hover tile: brighten only the four squares
             button.icon.style = 'background-color: transparent; box-shadow: none;';
@@ -187,6 +222,14 @@ export default class OsirisExtension extends Extension {
 
     disable() {
         Main.layoutManager.uiGroup.disconnect(this._dockId);
+        if (this._retryId)
+            GLib.source_remove(this._retryId);
+        this._retryId = 0;
+        this._hidden.forEach((id, item) => {
+            item.disconnect(id);
+            item.show();
+        });
+        this._hidden = null;
         for (const key of ['_alignId', '_dividerId', '_brandId']) {
             if (this[key])
                 GLib.source_remove(this[key]);
